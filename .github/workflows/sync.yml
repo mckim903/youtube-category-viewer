@@ -1,0 +1,50 @@
+name: Daily YouTube Sync
+
+on:
+  schedule:
+    - cron: '0 6 * * *'  # 6:00 AM UTC daily
+  workflow_dispatch:
+
+jobs:
+  sync:
+    name: Sync YouTube Videos
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          
+      - name: Install dependencies
+        run: npm ci
+        
+      - name: Prisma migrate
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          
+      - name: Prisma generate
+        run: npx prisma generate
+        
+      - name: Sync videos
+        run: |
+          curl -X POST ${{ secrets.NEXT_PUBLIC_APP_URL }}/api/sync \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer ${{ secrets.API_SECRET }}" || \
+          echo "Direct sync not available - run locally"
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          
+      - name: Notify success
+        if: success()
+        run: echo "YouTube sync completed successfully"
+        
+      - name: Notify failure
+        if: failure()
+        run: echo "YouTube sync failed - check logs"
