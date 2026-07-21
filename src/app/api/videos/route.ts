@@ -19,8 +19,16 @@ export async function GET(request: Request) {
       },
       take: limit
     })
-    
-    return NextResponse.json({ videos })
+
+    // BigInt fields are not JSON-serializable — convert to string
+    const serialized = videos.map((video) => ({
+      ...video,
+      viewCount: video.viewCount.toString(),
+      likeCount: video.likeCount.toString(),
+      commentCount: video.commentCount.toString(),
+    }))
+
+    return NextResponse.json({ videos: serialized })
   } catch (error) {
     console.error('Videos error:', error)
     return NextResponse.json(

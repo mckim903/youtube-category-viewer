@@ -8,9 +8,9 @@ interface Video {
   title: string
   thumbnail: string
   channelTitle: string
-  viewCount: bigint
-  likeCount: bigint
-  commentCount: bigint
+  viewCount: string
+  likeCount: string
+  commentCount: string
   duration: string | null
   publishedAt: Date
   category: {

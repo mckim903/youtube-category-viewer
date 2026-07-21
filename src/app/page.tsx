@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import CategoryNav from '@/components/CategoryNav'
 import VideoList from '@/components/VideoList'
-import { RefreshCw, TrendingUp, Youtube } from 'lucide-react'
+import { RefreshCw, TrendingUp, Play } from 'lucide-react'
 
 interface Category {
   id: string
@@ -19,9 +19,9 @@ interface Video {
   title: string
   thumbnail: string
   channelTitle: string
-  viewCount: bigint
-  likeCount: bigint
-  commentCount: bigint
+  viewCount: string
+  likeCount: string
+  commentCount: string
   duration: string | null
   publishedAt: Date
   category: {
@@ -69,9 +69,16 @@ export default function Home() {
       const res = await fetch('/api/sync', { method: 'POST' })
       const data = await res.json()
       if (data.success) {
+        // Sync wipes and recreates categories (new ids) — reset selection to "All"
+        setSelectedCategory(null)
         await fetchCategories()
-        await fetchVideos(selectedCategory)
-        alert(`Sync complete! Fetched videos from ${data.results.filter((r: any) => !r.error).length} categories`)
+        await fetchVideos(null)
+        const failed = data.results.filter((r: any) => r.error)
+        if (failed.length > 0) {
+          alert(`Sync failed: ${failed[0].message || 'Unknown error'}`)
+        } else {
+          alert(`Sync complete! Fetched videos from ${data.results.length} categories`)
+        }
       } else {
         alert('Sync failed: ' + data.error)
       }
@@ -102,7 +109,7 @@ export default function Home() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="bg-red-600 p-2 rounded-lg">
-                <Youtube className="w-6 h-6 text-white" />
+                <Play className="w-6 h-6 text-white" />
               </div>
               <div>
                 <h1 className="text-xl font-bold text-gray-900">YouTube Category Viewer</h1>
